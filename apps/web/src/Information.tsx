@@ -33,7 +33,6 @@ export default function Information({ path }: { path: string }) {
   return <main id="main" className="narrow panel stack">
     <title>{title + " · QR.RaedGenerator"}</title><h1>{title}</h1>
     {path === "/policies" ? <>
-      <p>Draft for review before launch</p>
       <p>Service operator: QR.RaedGenerator</p>
       <h2>Terms and limits</h2>
       <p>Static QR codes contain your URL. Test your image before printing. Keep your account secure and share only content you have permission to publish. Check the dashboard for your current creation limit. Reaching it leaves existing links and destination edits available.</p>
