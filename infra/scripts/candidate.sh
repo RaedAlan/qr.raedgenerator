@@ -26,7 +26,11 @@ fi
 openssl req -x509 -newkey rsa:2048 -nodes -days 3 -subj /CN=app.test \
   -addext subjectAltName=DNS:app.test,DNS:go.test -keyout "$tls/privkey.pem" -out "$tls/fullchain.pem"
 chmod 755 "$tls"
+chmod 644 "$tls/fullchain.pem"
+chmod 400 "$tls/privkey.pem"
 sudo chown 101 "$tls/privkey.pem"
+docker run --rm --network none --user 101 \
+  -v "$tls:/tls:ro" --entrypoint sh postgres:17 -ec 'test -r /tls/privkey.pem && test -r /tls/fullchain.pem'
 cat > "$COMPOSE_ENV_FILES" <<EOF
 APP_HOST=app.test
 REDIRECT_HOST=go.test
