@@ -1,0 +1,31 @@
+map "$host:$uri" $cache {
+  default "";
+  "~^\Q${APP_HOST}\E:/assets/" "public,max-age=31536000,immutable";
+}
+map "$host:$request_uri:${INDEXABLE}" $robots {
+  default "noindex, nofollow";
+  "~^\Q${APP_HOST}\E:/(features|help|assets/.*)?:true$" "";
+}
+server {
+  listen 8443 ssl;
+  server_name ${APP_HOST};
+  ssl_certificate /app-tls/fullchain.pem;
+  ssl_certificate_key /app-tls/privkey.pem;
+  root /site;
+  set $backend http://api:3000;
+  location ^~ /api/ { proxy_pass $backend; }
+  location = / { try_files /home.html =404; }
+  location ~ ^/(features|help)$ { try_files $uri.html =404; }
+  location ~ ^/(login|register|verify|password-reset|resend|abuse|policies|status|dashboard(/.*)?)$ {
+    try_files /index.html =404;
+  }
+  location /assets/ { try_files $uri =404; }
+  location ~ ^/(robots\.txt|sitemap\.xml|licenses\.md|third-party-notices\.txt)$ { try_files $uri =404; }
+  location / { return 404; }
+}
+server {
+  listen 8443 ssl;
+  server_name ${REDIRECT_HOST};
+  set $backend http://api:3000;
+  location / { proxy_pass $backend; }
+}

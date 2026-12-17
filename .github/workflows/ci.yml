@@ -1,0 +1,49 @@
+name: CI
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm audit --omit=dev --audit-level=high
+      - run: cp .env.example .env
+      - run: npm run db:up
+      - run: npm run db:migrate
+      - run: npm run db:check
+      - run: npm run build
+      - run: npm test
+      - run: npm run db:test:up
+      - run: npm run test:integration
+      - run: npx --no-install playwright install --with-deps chromium --only-shell
+      - run: npm run test:e2e
+      - name: Check API against PostgreSQL
+        run: |
+          node --env-file=.env apps/api/dist/server.js &
+          api_pid=$!
+          trap 'kill "$api_pid"' EXIT
+          curl --fail --retry 6 --retry-connrefused --retry-delay 2 http://127.0.0.1:3000/api/v1/ready
+      - if: always()
+        run: docker compose down
+
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: bash infra/scripts/candidate.sh

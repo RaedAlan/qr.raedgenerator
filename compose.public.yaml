@@ -1,0 +1,9 @@
+# Only layer on top of compose.production.yaml after launch acceptance.
+# Retain the loopback binding for local probes and TLS verification.
+services:
+  web:
+    ports:
+      - target: 8443
+        published: "${PUBLIC_HTTPS_PORT:-443}"
+        host_ip: "${PUBLIC_IPV4:?Set the approved server IPv4 address}"
+        protocol: tcp

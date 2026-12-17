@@ -1,0 +1,101 @@
+x-logging: &logs
+  driver: local
+  options: { max-size: "5m", max-file: "3" }
+x-app: &runtime
+  logging: *logs
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  read_only: true
+  tmpfs: [/tmp]
+  restart: unless-stopped
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logs
+    networks: [data]
+    command: ["postgres", "-c", "max_connections=30", "-c", "log_min_error_statement=panic", "-c", "log_error_verbosity=terse"]
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      POSTGRES_DB: smartqr
+    volumes: [records:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d smartqr"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  migrate:
+    <<: *runtime
+    image: ${COMPOSE_PROJECT_NAME}-migrate:${RELEASE:?Set RELEASE}
+    build: { context: ., dockerfile: infra/docker/Dockerfile, target: migrate }
+    restart: "no"
+    networks: [data]
+    environment:
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD}@db:5432/smartqr?connection_limit=2
+    depends_on:
+      db: { condition: service_healthy }
+    command: ["sh", "-ec", "npm run db:migrate && npm run db:check"]
+  grants:
+    <<: *runtime
+    image: postgres:17-alpine
+    restart: "no"
+    networks: [data]
+    environment:
+      PGPASSWORD: ${DB_PASSWORD}
+      API_PASSWORD: ${API_PASSWORD:?Set API_PASSWORD}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    volumes: ["./infra/docker/grants.sql:/grants.sql:ro"]
+    entrypoint: ["psql", "-h", "db", "-U", "postgres", "-d", "smartqr", "-v", "ON_ERROR_STOP=1", "-f", "/grants.sql"]
+  api:
+    <<: *runtime
+    image: ${COMPOSE_PROJECT_NAME}-api:${RELEASE}
+    build: { context: ., dockerfile: infra/docker/Dockerfile, target: api }
+    networks: [data, edge]
+    environment:
+      NODE_ENV: production
+      CONTAINER_PROXY: "true"
+      DATABASE_URL: postgresql://smartqr_api:${API_PASSWORD}@db:5432/smartqr?connection_limit=5&pool_timeout=5
+      APP_ORIGIN: https://${APP_HOST:?Set APP_HOST}
+      REDIRECT_ORIGIN: https://${REDIRECT_HOST:?Set REDIRECT_HOST}
+      MAIL_FROM: ${MAIL_FROM:?Set MAIL_FROM}
+      RESEND_API_KEY: ${RESEND_API_KEY:?Set RESEND_API_KEY}
+      RESOURCE_LIMIT: ${RESOURCE_LIMIT:-10}
+    depends_on:
+      grants: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/ready').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+  web:
+    <<: *runtime
+    image: ${COMPOSE_PROJECT_NAME}-web:${RELEASE}
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile
+      target: web
+      args:
+        APP_HOST: ${APP_HOST}
+        INDEXABLE: ${INDEXABLE:-false}
+    networks: [edge]
+    ports: ["127.0.0.1:${HTTPS_PORT:?Set HTTPS_PORT}:8443"]
+    environment:
+      APP_HOST: ${APP_HOST}
+      REDIRECT_HOST: ${REDIRECT_HOST}
+      INDEXABLE: ${INDEXABLE:-false}
+    volumes:
+      - "${TLS_DIR:?Set TLS_DIR}:/tls:ro"
+      - "${APP_TLS_DIR:-${TLS_DIR}}:/app-tls:ro"
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/live"]
+      interval: 10s
+      timeout: 3s
+      retries: 4
+networks:
+  data: { internal: true }
+  edge: {}
+volumes:
+  records: {}

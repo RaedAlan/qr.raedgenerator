@@ -1,0 +1,47 @@
+{
+  "name": "smart-qr",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24.7.0"
+  },
+  "scripts": {
+    "db:up": "docker compose up -d --wait db",
+    "db:test:up": "docker compose up -d --wait db-test",
+    "db:down": "docker compose down",
+    "db:generate": "prisma generate --schema packages/database/prisma/schema.prisma",
+    "db:migrate": "prisma migrate deploy --schema packages/database/prisma/schema.prisma",
+    "db:check": "prisma migrate diff --from-schema-datasource packages/database/prisma/schema.prisma --to-schema-datamodel packages/database/prisma/schema.prisma --exit-code",
+    "db:dev": "prisma migrate dev --schema packages/database/prisma/schema.prisma",
+    "build:packages": "npm run db:generate && tsc -b packages/shared packages/database",
+    "predev": "npm run build:packages",
+    "dev": "concurrently --kill-others --names packages,api,web \"tsc -b packages/shared packages/database --watch\" \"node --env-file-if-exists=.env --watch --import tsx apps/api/src/server.ts\" \"npm run dev -w @smart-qr/web\"",
+    "build": "npm run build:packages && tsc -b apps/api && npm run build -w @smart-qr/web",
+    "start": "node --env-file-if-exists=.env apps/api/dist/server.js",
+    "manual": "node scripts/manual.mjs",
+    "test": "npm run build:packages && node --import tsx --test \"apps/*/test/**/*.test.ts\" \"packages/*/test/**/*.test.ts\"",
+    "test:integration": "npm run build:packages && node scripts/test-db.mjs integration",
+    "test:e2e": "npm run build:packages && node scripts/test-db.mjs browser"
+  },
+  "overrides": {
+    "@prisma/config@6.19.3": {
+      "effect": "3.22.6",
+      "deepmerge-ts": "8.0.2"
+    }
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "@types/node": "24.10.1",
+    "concurrently": "9.2.5",
+    "jsqr": "1.4.0",
+    "prisma": "6.19.3",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3"
+  }
+}

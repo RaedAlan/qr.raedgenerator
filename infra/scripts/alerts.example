@@ -1,0 +1,6 @@
+# Install as a private operator crontab after commissioning the matching wrappers.
+# Configure both private heartbeat paths in ops.env before enabling these jobs.
+# Keep output on the operator host. External notification uses only status.
+MAILTO=""
+17 1,13 * * * /etc/smartqr/prod/run backup >/dev/null
+*/5 * * * * /etc/smartqr/prod/run monitor >/dev/null

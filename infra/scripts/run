@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+# Install beside a root-owned ops.env. Never source the application or user-supplied environment.
+cd "$(dirname "$(realpath "$0")")"
+set -a
+source ./ops.env
+set +a
+case "${1:-}" in
+  backup) key=${BACKUP_HEARTBEAT_FILE:-} ;;
+  monitor) key=${MONITOR_HEARTBEAT_FILE:-} ;;
+  *) exit 2 ;;
+esac
+exec 9>"$1.lock"
+trap 'logger -t smartqr -- "job=$1 exit=$? heartbeat=$delivery" || true' EXIT
+delivery=skipped
+flock -n 9 || exit 75
+cd "$RELEASE_DIR"
+code=0
+bash "infra/scripts/$1.sh" || code=$?
+state=ok
+if ((code)); then state=fail; fi
+if [[ -n $key ]] && python3 -I infra/scripts/heartbeat.py "$key" "$state"; then
+  delivery=sent
+else
+  delivery=failed
+  if ((code == 0)); then code=1; fi
+fi
+exit "$code"
