@@ -21,7 +21,7 @@ function Status() {
   }
   useEffect(() => { void check(); }, []);
   return <>
-    <p role="status">{messages[status]}</p>
+    <p role="status" data-service-status={status}>{messages[status]}</p>
     <button className="secondary" onClick={check} disabled={status === "checking"}>Check again</button>
     <p>Static generation works in your browser even if the API is offline.</p>
   </>;

@@ -40,6 +40,8 @@ try {
     return window.jsQR(ctx.getImageData(0,0,img.width,img.height).data,img.width,img.height)?.data;
   }, bytes.toString("base64"));
   assert.equal(decoded, url);
+  await page.goto(app + "/status", {waitUntil:"domcontentloaded"});
+  await page.locator('[role="status"][data-service-status="ready"]').waitFor();
   console.log("Public TLS, readiness, redirect and static QR decode passed");
 } finally {
   await browser.close();
