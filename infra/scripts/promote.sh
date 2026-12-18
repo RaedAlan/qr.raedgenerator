@@ -17,10 +17,12 @@ printf '%s %s %s %s\n%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$API_DIGEST" "$WEB_DI
 unset GH_TOKEN
 read -rt 480 -r state <&"${SWITCH[0]}"
 [[ $state == "READY $GITHUB_SHA" ]]
-if node infra/scripts/live-check.mjs; then
+if node infra/scripts/live-check.mjs &&
+  [[ $(gh api repos/RaedAlan/qr.raedgenerator/commits/main --jq .sha) == "$GITHUB_SHA" ]]; then
   printf 'confirm\n' >&"${SWITCH[1]}"
   wait "$pid"
-  echo "Confirmed $GITHUB_SHA $API_DIGEST $WEB_DIGEST" >> "$GITHUB_STEP_SUMMARY"
+  printf 'Confirmed run=%s sha=%s api=%s web=%s\n' \
+    "$GITHUB_RUN_ID" "$GITHUB_SHA" "$API_DIGEST" "$WEB_DIGEST" | tee -a "$GITHUB_STEP_SUMMARY"
 else
   printf 'rollback\n' >&"${SWITCH[1]}"
   wait "$pid" || echo "::error::Inspect receiver recovery log"
