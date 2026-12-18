@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Sourced by pull-stage.sh in a private directory. Caller provides fetch_archive.
 accept_stage_copy() (
   set -euo pipefail
