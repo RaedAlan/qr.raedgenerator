@@ -21,6 +21,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - run: node infra/scripts/test-release-policy.mjs
       - run: npm ci
       - name: Lint application sources
         run: npm exec --yes --package=oxlint@1.30.0 -- oxlint --quiet apps packages e2e
