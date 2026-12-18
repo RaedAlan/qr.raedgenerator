@@ -64,3 +64,24 @@ for attempt in {1..30}; do
   sleep 2
 done
 node --env-file="$COMPOSE_ENV_FILES" infra/scripts/smoke.mjs --fixtures
+
+# Optional release mode runs only in the trusted publish job. Reuse the isolated
+# database, replacing test origins and the web image before recording IDs.
+if [[ -n ${RELEASE_APP:-} ]]; then
+  [[ $RELEASE_APP =~ ^[a-z0-9.-]+$ && $RELEASE_GO =~ ^[a-z0-9.-]+$ ]]
+  export APP_HOST="$RELEASE_APP" REDIRECT_HOST="$RELEASE_GO" INDEXABLE=false
+  docker compose stop web
+  openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=$APP_HOST" \
+    -addext "subjectAltName=DNS:$APP_HOST,DNS:$REDIRECT_HOST" \
+    -keyout "$tls/new.key" -out "$tls/fullchain.pem"
+  chmod 400 "$tls/new.key"
+  sudo chown 101 "$tls/new.key"
+  mv -f "$tls/new.key" "$tls/privkey.pem"
+  docker compose build web
+  docker compose up --no-deps --no-build -d --wait api web
+  node --env-file="$COMPOSE_ENV_FILES" infra/scripts/smoke.mjs --fixtures
+  for service in api web; do
+    id=$(docker inspect --format '{{.Image}}' "$(docker compose ps -q "$service")")
+    echo "$service=$id" >> "$GITHUB_OUTPUT"
+  done
+fi
