@@ -31,7 +31,7 @@ export default function Information({ path }: { path: string }) {
   const pages: Record<string, string> = { "/features": "Features", "/help": "Help", "/status": "Service status", "/policies": "Service policies" };
   const title = pages[path] ?? "Page not found";
   return <main id="main" className="narrow panel stack">
-    <title>{title + " · QR.RaedGenerator"}</title><h1>{title}</h1>
+    <title>{title + " · QR Paper"}</title><h1>{title}</h1>
     {path === "/policies" ? <>
       <p>Service operator: QR.RaedGenerator</p>
       <h2>Terms and limits</h2>

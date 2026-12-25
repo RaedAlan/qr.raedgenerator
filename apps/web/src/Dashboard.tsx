@@ -250,7 +250,7 @@ export default function Dashboard({ path }: { path: string }) {
   const [, , kind, id, extra] = path.split("/");
   const valid = (kind === "links" || kind === "qr-codes") && !extra;
   return <main className="dashboard stack" id="main">
-    <title>{(valid ? title(kind) : "Dashboard") + " · QR.RaedGenerator"}</title>
+    <title>{(valid ? title(kind) : "Dashboard") + " · QR Paper"}</title>
     {!user ? <Pending {...query} /> : <>
       {!user.verifiedAt && <p className="warning">Verify your email before creating public URLs. <a href="/resend">Resend verification email</a></p>}
       {!kind ? <Overview user={user} /> : path === "/dashboard/settings" ? <Settings user={user} /> :

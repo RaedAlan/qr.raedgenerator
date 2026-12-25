@@ -21,10 +21,10 @@ export default function Report() {
     }
   }
   return <main id="main" className="narrow panel stack">
-    <title>Report a suspicious link · QR.RaedGenerator</title>
+    <title>Report a suspicious link · QR Paper</title>
     <h1>Report a suspicious link</h1>
     {sent ? <p role="status">Report received. An operator can now review this URL.</p> : <>
-      <p>Paste the QR.RaedGenerator short URL without opening it. You can report it without signing in.</p>
+      <p>Paste the QR Paper short URL without opening it. You can report it without signing in.</p>
       <form onSubmit={submit}>
         <fieldset className="stack" disabled={busy}>
           <label>Public short URL<input type="url" name="publicUrl" required maxLength={2048} /></label>

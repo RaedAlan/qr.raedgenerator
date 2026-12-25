@@ -84,20 +84,22 @@ export function Preview({ value, design, format, hint }: {
   </section>;
 }
 
-export default function Generator({ signedIn }: { signedIn: boolean }) {
+export default function Generator({ signedIn, concept }: { signedIn: boolean; concept: string }) {
   const [target, setTarget] = useState("https://example.com");
   const [dynamic, setDynamic] = useState(false);
   const [design, setDesign] = useState(defaultDesign);
   const [format, setFormat] = useState<Format>("PNG");
   const input = useRef<HTMLInputElement>(null);
   const url = staticTarget(target);
+  const intro = <div className="intro">
+    <h1>{concept === "3" ? "Make a QR code" : concept === "2" ? "Create a QR code" : "QR code generator"}</h1>
+    {concept !== "2" && <p>Turn a link into a custom QR code in seconds.</p>}
+  </div>;
   return <main id="main" className="generator">
-    <div className="intro">
-      <h1>QR code generator</h1>
-      <p>Turn a link into a custom QR code in seconds.</p>
-    </div>
+    {concept !== "2" && intro}
     <div className="studio">
       <div className="controls">
+        {concept === "2" && intro}
         <div className="switch" role="group" aria-label="QR type">
           <button aria-pressed={!dynamic} onClick={() => setDynamic(false)}><QrCode />Static QR</button>
           <button aria-pressed={dynamic} onClick={() => setDynamic(true)}><RefreshCw />Dynamic QR</button>
@@ -128,6 +130,11 @@ export default function Generator({ signedIn }: { signedIn: boolean }) {
               : "Static codes have a fixed destination once printed."}</p>
           </div>
           <Colors design={design} change={setDesign} />
+          {concept && <div className="inks" role="group" aria-label="Quick ink colors">
+            {[defaultDesign.foreground, "#5140C8", "#174DAD", "#006750", "#A62960", "#9C421B"].map(ink =>
+              <button key={ink} aria-label={"Use ink " + ink} aria-pressed={design.foreground === ink}
+                style={{ background: ink }} onClick={() => setDesign({ ...design, foreground: ink })} />)}
+          </div>}
           <Formats format={format} select={setFormat} />
         </>}
       </div>

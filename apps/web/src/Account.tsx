@@ -56,7 +56,7 @@ export default function Account({ path, token }: { path: string; token: string |
   }
 
   return <main className="account panel stack" id="main">
-    <title>{screen.title + " · QR.RaedGenerator"}</title>
+    <title>{screen.title + " · QR Paper"}</title>
     <h1>{screen.title}</h1>
     {done ? <p role="status">{screen.success}</p> :
       <form onSubmit={submit} className="stack">

@@ -34,7 +34,7 @@ async function sample(page: Page, format: "PNG" | "SVG") {
   const file = page.waitForEvent("download");
   await button(page, "Download " + format).click();
   const download = await file;
-  expect(download.suggestedFilename()).toBe("smart-qr." + format.toLowerCase());
+  expect(download.suggestedFilename()).toBe("qr-paper." + format.toLowerCase());
   const bytes = await readFile(await download.path());
   const mime = format === "PNG" ? "image/png" : "image/svg+xml";
   return "data:" + mime + ";base64," + bytes.toString("base64");

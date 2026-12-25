@@ -31,7 +31,7 @@ export async function download(svg: SVGSVGElement, format: "PNG" | "SVG") {
   const url = URL.createObjectURL(source);
   try {
     const anchor = document.createElement("a");
-    anchor.download = "smart-qr." + format.toLowerCase();
+    anchor.download = "qr-paper." + format.toLowerCase();
     if (format === "PNG") {
       const image = new Image();
       image.src = url;
