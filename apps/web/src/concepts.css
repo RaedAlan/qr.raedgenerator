@@ -152,3 +152,52 @@
 :root:has([data-concept="paper"]) { background: #101f20; }
 [data-concept="paper"] .primary:hover:not(:disabled) { background: var(--accent); }
 [data-concept="paper"] .primary.destructive:hover:not(:disabled) { background: #ffacb7; }
+
+[data-concept="paper"] .account.login {
+  max-width: 480px;
+  padding: 0;
+  gap: 0;
+  --inset: clamp(20px, 5vw, 36px);
+}
+.login-intro {
+  position: relative;
+  padding: 26px var(--inset) 22px;
+  background: var(--accent);
+  color: var(--base);
+  border-radius: 16px 16px 0 0;
+  border-bottom: 2px dashed var(--edge);
+}
+.login-intro h1 { margin: 0 0 8px; font-size: clamp(1.8rem, 6vw, 2.65rem); }
+.login-intro p { margin: 0; max-width: 29ch; color: inherit; line-height: 1.4; }
+.login-print {
+  position: absolute;
+  top: -24px;
+  right: 5%;
+  transform: rotate(9deg);
+  padding: 8px;
+  background: #fffdf2;
+  border: 2px solid var(--edge);
+  border-radius: 9px;
+  box-shadow: 3px 3px var(--edge);
+}
+.login-print::after {
+  content: "";
+  position: absolute;
+  bottom: -16px;
+  right: -16px;
+  width: 38px;
+  height: 38px;
+  background: var(--sticker) center / contain no-repeat;
+}
+.login form { padding: 24px var(--inset); gap: 16px; }
+.login form input { min-height: 48px; font-size: 1rem; }
+.login-reset { align-self: flex-end; margin-top: -6px; font-size: .9rem; }
+.login .primary { display: flex; justify-content: center; gap: 10px; align-items: center; min-height: 50px; }
+.login-links { margin: 0 var(--inset); padding: 20px 0 24px; border-top: 1px solid var(--line); text-align: center; }
+.login-links p { margin: 0 0 10px; }
+.login-links > a { font-size: .9rem; }
+@media (max-width: 500px) {
+  .account.login { margin-top: 42px; }
+  .login-print { transform: rotate(9deg) scale(.72); transform-origin: top right; }
+}
+.login-links p a { white-space: nowrap; }

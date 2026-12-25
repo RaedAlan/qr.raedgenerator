@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { ArrowRight, QrCode } from "lucide-react";
 import { api, ApiFailure, message } from "./api";
 
 type Screen = { title: string; action: string; endpoint: string; email?: boolean; password?: boolean; success: string };
@@ -55,9 +56,13 @@ export default function Account({ path, token }: { path: string; token: string |
     }
   }
 
-  return <main className="account panel stack" id="main">
+  return <main className={screen === login ? "account panel stack login" : "account panel stack"} id="main">
     <title>{screen.title + " · QR Paper"}</title>
-    <h1>{screen.title}</h1>
+    {screen === login ? <div className="login-intro">
+      <div className="login-print" aria-hidden="true"><QrCode size={44} strokeWidth={2.3} /></div>
+      <h1>{screen.title}</h1>
+      <p>Sign in to manage your QR codes and short links.</p>
+    </div> : <h1>{screen.title}</h1>}
     {done ? <p role="status">{screen.success}</p> :
       <form onSubmit={submit} className="stack">
         {screen.email && <label>Email address<input type="email" name="email" autoComplete="email" maxLength={254} required /></label>}
@@ -67,11 +72,17 @@ export default function Account({ path, token }: { path: string; token: string |
           {screen !== login && <span className="small">Use at least 12 characters.</span>}
         </label>}
         {error && <p role="alert">{error}</p>}
-        {(screen !== verify || token) && <button className="primary" disabled={busy}>{busy ? "Please wait…" : screen.action}</button>}
+        {screen === login && <a className="login-reset" href="/password-reset">Forgot password?</a>}
+        {(screen !== verify || token) && <button className="primary" disabled={busy}>{busy ? "Please wait…" : screen.action}
+          {screen === login && <ArrowRight size={19} aria-hidden="true" />}
+        </button>}
       </form>}
-    {screen === login ? <><a href="/password-reset">Forgot password?</a><a href="/register">Create account</a></> :
+    {screen === login ? <div className="login-links">
+      <p>New to QR Paper? <a href="/register">Create account</a></p>
+      <a href="/resend">Resend verification email</a>
+    </div> :
       <a href="/login">Sign in</a>}
-    {(screen === register || (screen === verify && !done) || screen === login) && <a href="/resend">Resend verification email</a>}
+    {(screen === register || (screen === verify && !done)) && <a href="/resend">Resend verification email</a>}
     {screen === confirm && !done && <a href="/password-reset">Request a new reset link</a>}
   </main>;
 }
