@@ -18,7 +18,13 @@ const paths = Object.keys(descriptions);
 for (const path of paths) {
   const body = renderToStaticMarkup(path === "/" ? createElement(Generator, {signedIn:false, concept:"3"}) : createElement(Information, {path}));
   const title = body.match(/<title>.*?<\/title>/)?.[0] ?? template.match(/<title>.*?<\/title>/)[0];
-  const head = title + '<meta name="description" content="' + descriptions[path] + '"><link rel="canonical" href="' + origin + path + '">';
+  const share = {
+    type: "website", site_name: "QR Paper", url: origin + path,
+    title: title.slice(7, -8), description: descriptions[path],
+  };
+  const head = title + '<meta name="description" content="' + descriptions[path] + '"><link rel="canonical" href="' + origin + path + '">' +
+    Object.entries(share).map(([key, value]) =>
+      '<meta property="og:' + key + '" content="' + value.replaceAll('"', '&quot;') + '">').join("");
   const links = '<nav><a href="/">Generator</a> <a href="/features">Features</a> <a href="/help">Help</a></nav>';
   writeFileSync(dist + (path === "/" ? "home" : path.slice(1)) + ".html",
     template.replace(/<title>.*?<\/title>/, head).replace('<div id="root"></div>', () =>

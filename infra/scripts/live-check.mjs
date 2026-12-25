@@ -10,9 +10,35 @@ async function probe(url, status) {
   assert.equal(response.status, status, new URL(url).pathname);
   return response;
 }
-await probe(app + "/", 200);
+if (process.argv.includes("--public")) {
+  assert.equal(app, "https://smart-qr.raed-alnen.com");
+  assert.equal(go, "https://qr.raed-alnen.com");
+  const pages = ["/", "/features", "/help"];
+  const robots = await (await probe(app + "/robots.txt", 200)).text();
+  assert.equal(robots.trim(), "User-agent: *\nAllow: /\nSitemap: " + app + "/sitemap.xml");
+  const xml = await (await probe(app + "/sitemap.xml", 200)).text();
+  assert.equal(xml, '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+    pages.map(path => "<url><loc>" + app + path + "</loc></url>").join("") + "</urlset>");
+  for (const path of pages) {
+    const res = await probe(app + path, 200);
+    assert.equal(res.headers.get("x-robots-tag"), null);
+    const html = await res.text();
+    assert.doesNotMatch(html, /noindex/i);
+    assert.ok(html.includes('<link rel="canonical" href="' + app + path + '">'));
+    assert.ok(html.includes('<meta property="og:url" content="' + app + path + '">'));
+    assert.match(html, /<h1>.+?<\/h1>/);
+    assert.ok(html.replace(/<[^>]+>/g, "").trim().length > 150);
+  }
+  for (const path of ["/login","/register","/verify","/resend","/password-reset","/dashboard","/api/v1/ready","/help?q=test","/admin"]) {
+    const res = await probe(app + path, path === "/admin" ? 404 : 200);
+    assert.match(res.headers.get("x-robots-tag"), /noindex/);
+  }
+} else {
+  await probe(app + "/", 200);
+}
 assert.equal((await (await probe(app + "/api/v1/ready", 200)).json()).status, "ready");
 const redirect = await probe(go + "/health/redirect", 302);
+assert.match(redirect.headers.get("x-robots-tag"), /noindex/);
 assert.equal(redirect.headers.get("location"), app + "/status");
 assert.equal(redirect.headers.get("cache-control"), "no-store");
 

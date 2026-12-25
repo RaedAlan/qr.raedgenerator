@@ -27,6 +27,8 @@ for (const path of ["/", "/features", "/help"]) {
   const {body, headers} = await get(app,path,200);
   assert.ok(body.includes('<link rel="canonical" href="https://' + app + path + '">'));
   assert.ok(body.includes("<h1>") && body.includes('name="description"'));
+  assert.ok(body.includes('property="og:url" content="https://' + app + path + '"'));
+  assert.ok(body.includes('property="og:title" content="' + body.match(/<title>(.*?)<\/title>/)[1] + '"'));
   if (open) assert.equal(headers["x-robots-tag"], undefined);
   const asset = body.match(/src="(\/assets\/[^"]+\.js)"/)[1];
   assert.match((await get(app,asset,200)).headers["cache-control"], /immutable/);

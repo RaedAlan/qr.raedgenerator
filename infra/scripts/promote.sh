@@ -21,7 +21,7 @@ pid=$SWITCH_PID
 printf '%s %s %s %s\n%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$API_DIGEST" "$WEB_DIGEST" "$GH_TOKEN" >&"${SWITCH[1]}"
 read -rt 480 -r state <&"${SWITCH[0]}"
 [[ $state == "READY $GITHUB_SHA" ]]
-if node infra/scripts/live-check.mjs &&
+if node infra/scripts/live-check.mjs --public &&
   current=$(main_sha) && [[ $current == "$GITHUB_SHA" ]]; then
   unset GH_TOKEN
   printf 'confirm\n' >&"${SWITCH[1]}"

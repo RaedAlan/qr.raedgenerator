@@ -70,6 +70,9 @@ node --env-file="$COMPOSE_ENV_FILES" infra/scripts/smoke.mjs --fixtures
 if [[ -n ${RELEASE_APP:-} ]]; then
   [[ $RELEASE_APP =~ ^[a-z0-9.-]+$ && $RELEASE_GO =~ ^[a-z0-9.-]+$ ]]
   export APP_HOST="$RELEASE_APP" REDIRECT_HOST="$RELEASE_GO" INDEXABLE=false
+  if [[ $APP_HOST == smart-qr.raed-alnen.com && $REDIRECT_HOST == qr.raed-alnen.com ]]; then
+    export INDEXABLE=true
+  fi
   docker compose stop web
   openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=$APP_HOST" \
     -addext "subjectAltName=DNS:$APP_HOST,DNS:$REDIRECT_HOST" \
